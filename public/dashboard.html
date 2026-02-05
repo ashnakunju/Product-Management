@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h2>Products</h2>
+
+<input id="name" placeholder="Name">
+<input id="price" placeholder="Price">
+<input id="qty" placeholder="Qty">
+<button onclick="addProduct()">Add</button>
+
+<table border="2">
+<thead>
+<tr>
+<th>Name</th>
+<th>Price</th>
+<th>Qty</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+
+<h3>Report</h3>
+<p id="report"></p>
+
+
+<script>
+
+  let editId = null;
+
+async function load(){
+  const res = await fetch("/products");
+  const data = await res.json();
+
+  list.innerHTML="";
+  data.forEach(p=>{
+    list.innerHTML+=`
+    <tr>
+    <td>${p.name}</td>
+    <td>${p.price}</td>
+    <td>${p.quantity}</td>
+    <td>
+  <button onclick="editProduct(${p.id}, '${p.name}', ${p.price}, ${p.quantity})">Edit</button>
+  <button onclick="del(${p.id})">Delete</button>
+</td>
+
+    </tr>`;
+  });
+
+  const r = await fetch("/report");
+  const rep = await r.json();
+  report.innerText = 
+   "Total Products: "+rep.totalProducts+
+   " | Total Value: "+rep.totalValue;
+}
+
+
+async function addProduct(){
+  const pname = document.getElementById("name").value;
+  const pprice = document.getElementById("price").value;
+  const pqty = document.getElementById("qty").value;
+
+  if(editId){
+    // UPDATE
+    await fetch("/products/" + editId,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        name: pname,
+        price: pprice,
+        quantity: pqty
+      })
+    });
+
+    editId = null;
+  } else {
+    // ADD
+    await fetch("/products",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        name: pname,
+        price: pprice,
+        quantity: pqty
+      })
+    });
+  }
+
+  document.getElementById("name").value="";
+  document.getElementById("price").value="";
+  document.getElementById("qty").value="";
+
+  load();
+}
+
+
+
+function editProduct(id, name, price, quantity){
+  document.getElementById("name").value = name;
+  document.getElementById("price").value = price;
+  document.getElementById("qty").value = quantity;
+
+  editId = id;
+}
+
+
+async function del(id){
+  await fetch("/products/"+id,{method:"DELETE"});
+  load();
+}
+
+load();
+</script>
+
+</body>
+</html>
